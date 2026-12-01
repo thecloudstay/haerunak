@@ -493,7 +493,7 @@ function zonePopup_(z){
     + (z.period ? '<br>통제: ' + z.period : '')
     + (z.why ? '<br>사유: ' + z.why : '')
     + '<br><b style="color:#e0563a">위반 시 100만원 이하 과태료</b> <span style="color:#888">(연안사고예방법)</span>'
-    + (z.est ? '<br><span style="color:#ffb08a">※ 표시 위치는 대략적입니다 — 현장 안내판을 확인하세요</span>' : '')
+    + (z.est ? '<br><span style="color:#22313c">※ 표시 위치는 대략적입니다 — 현장 안내판을 확인하세요</span>' : '')
     + '</div>';
 }
 function drawZones_(list){
@@ -553,7 +553,7 @@ function eoPopup_(f){
   if (f.ha) s += '<br>면적 ' + f.ha + 'ha';
   if (f.e)  s += ' · 면허 ~' + f.e;
   if (f.k === 'M')
-    s += '<br><b style="color:#ffa38a">여기서 조개·해조류를 캐면 안 됩니다</b>'
+    s += '<br><b style="color:#22313c">여기서 조개·해조류를 캐면 안 됩니다</b>'
        + '<br><span style="color:#888">어촌계 면허 수역 — 수산업법 위반(어업권 침해) 소지</span>';
   else if (f.k === 'J')
     s += '<br><span style="color:#888">그물이 설치된 수역입니다 — 가까이 가지 마세요</span>';
@@ -782,8 +782,8 @@ setTimeout(function(){ try { flatVis_(); } catch(e){} }, 400);   /* 첫 화면�
 var GG_LAYER = L.featureGroup();
 var GG_ON = false, GG_MINZ = 13;   // 자료가 12MB로 가장 무겁다 — 기본은 접어 두고 단추로 켠다
 var GG_IDX = null, GG_CELL = {};
-var GG_POP = '<div style="max-width:210px;line-height:1.5"><b style="color:#a4e9d4">〰 갯골(물길)</b>'
-  + '<br>밀물 때 이곳부터 물이 찹니다 — <b style="color:#ffa38a">갯골 건너편에 있으면 퇴로가 끊깁니다</b>.'
+var GG_POP = '<div style="max-width:210px;line-height:1.5"><b style="color:#22313c">〰 갯골(물길)</b>'
+  + '<br>밀물 때 이곳부터 물이 찹니다 — <b style="color:#22313c">갯골 건너편에 있으면 퇴로가 끊깁니다</b>.'
   + '<br><span style="color:#888">들어가기 전에 돌아올 길에 갯골이 없는지 확인하세요 · 출처 국립해양조사원</span></div>';
 function ggDrawCell_(key){
   var feats = GG_CELL[key];
@@ -834,9 +834,9 @@ map.on('moveend zoomend', ggVis_);
 var RK_LAYER = L.featureGroup();
 var RK_ON = !PHONE, RK_MINZ = 11;
 var RK_IDX = null, RK_CELL = {};
-var RK_POP = '<div style="max-width:200px;line-height:1.5"><b style="color:#ffb08a">▲ 갯바위</b>'
+var RK_POP = '<div style="max-width:200px;line-height:1.5"><b style="color:#22313c">▲ 갯바위</b>'
   + '<br>파도가 만든 자연 바위 지대 — 우럭·놀래미·감성돔이 붙는 자리입니다.'
-  + '<br><span style="color:#ffa38a">미끄럼·너울 주의, 구명조끼 필수</span>'
+  + '<br><span style="color:#22313c">미끄럼·너울 주의, 구명조끼 필수</span>'
   + '<br><span style="color:#667">출처 국립해양조사원</span></div>';
 function rkDrawCell_(key){
   var feats = RK_CELL[key];
@@ -943,7 +943,7 @@ function nfPopup_(z){
     + '<b style="color:#ff7f5a">🚫 낚시' + z.t + '구역</b><br><b>' + (z.n || '') + '</b>'
     + (z.a ? '<br><span style="color:#666">' + z.a + '</span>' : '')
     + '<br>낚시 관리 및 육성법에 따른 ' + z.t + ' 구역입니다'
-    + (z.t === '금지' ? ' — <b style="color:#ffa38a">여기서 낚시하면 과태료</b>' : '')
+    + (z.t === '금지' ? ' — <b style="color:#22313c">여기서 낚시하면 과태료</b>' : '')
     + '<br><span style="color:#667">출처 국립해양조사원</span></div>';
 }
 function loadNofish_(){
@@ -2803,7 +2803,7 @@ function tideSVG(meta, win){
     var r = document.createElementNS(ns,'rect');
     r.setAttribute('x', X(a)); r.setAttribute('y', 0);
     r.setAttribute('width', X(b2)-X(a)); r.setAttribute('height', H-PB);
-    r.setAttribute('fill','rgba(2,10,18,.45)');
+    r.setAttribute('fill','rgba(40,60,90,.10)');
     svg.appendChild(r);
   }
   if (meta.sunrise != null) shade(0, meta.sunrise);
@@ -2815,7 +2815,7 @@ function tideSVG(meta, win){
       var hi = document.createElementNS(ns,'rect');
       hi.setAttribute('x', X(a2)); hi.setAttribute('y', 0);
       hi.setAttribute('width', X(b3)-X(a2)); hi.setAttribute('height', H-PB);
-      hi.setAttribute('fill','rgba(46,230,168,.16)');
+      hi.setAttribute('fill','rgba(14,159,116,.16)');
       hi.setAttribute('stroke','rgba(46,230,168,.5)'); hi.setAttribute('stroke-width','1');
       hi.setAttribute('class','tide-win');
       svg.appendChild(hi);
