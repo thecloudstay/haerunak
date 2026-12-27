@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><title>지도 비교 시험판</title>
+<meta name="robots" content="noindex,nofollow"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600&display=swap">
+<link rel="stylesheet" href="lib/maplibre-gl.css">
+<style>
+*{box-sizing:border-box;min-width:0}body{margin:0;height:100dvh;display:flex;flex-direction:column;background:#fff;color:#3f3431;font:16px/1.5 "IBM Plex Sans KR",sans-serif;word-break:keep-all}
+header{padding:12px 16px;display:flex;gap:10px;align-items:center}select,button{font:inherit;color:inherit;height:48px;border:1px solid #ddd3cd;border-radius:10px;background:#fff;padding:0 12px}select{flex:1}
+button[aria-pressed=true]{background:#f58a76;border-color:#f58a76;font-weight:600}
+.z{display:flex;gap:8px;padding:0 16px 12px}.z button{flex:1}
+main{flex:1;min-height:0;display:grid;grid-template-rows:1fr 1fr}@media(min-width:760px){main{grid-template:1fr/1fr 1fr}}
+section{display:flex;flex-direction:column;min-height:0}h2{font-size:15px;font-weight:600;margin:0;padding:6px 16px;border-top:1px solid #ddd3cd}h2 span{font-weight:400;color:#75665f}
+.m{flex:1;min-height:0}#k img{max-width:none}.dot{width:18px;height:18px;border-radius:50%;background:#f58a76;border:3px solid #fff;box-shadow:0 0 0 1.5px #3f3431}
+</style></head><body>
+<header><select id="p" aria-label="장소"></select><button id="n">다음 곳</button></header>
+<div class="z" id="z"></div>
+<main><section><h2>카카오맵 <span id="ks"></span></h2><div class="m" id="k"></div></section><section><h2>공개 지도 <span id="os"></span></h2><div class="m" id="o"></div></section></main>
+<script type="module">
+import * as ml from './lib/maplibre-gl.mjs';
+const $=i=>document.getElementById(i);
+const P=[['강화 외포항',37.7003,126.3737],['석모도 보문사',37.6886,126.3216],['강릉 안목해변',37.7716,128.9487],['속초 영금정',38.2121,128.6016],['단양 도담삼봉',37.0003,128.3440],['전주 한옥마을',35.8150,127.1530],['여수 낭만포차거리',34.7390,127.7420],['순천만습지',34.8853,127.5093],['진안 마이산 탑사',35.7588,127.4130],['경주 대릉원',35.8383,129.2106],['부산 흰여울문화마을',35.0788,129.0453],['통영 동피랑',34.8456,128.4277],['남해 독일마을',34.7995,128.0389],['안동 하회마을',36.5390,128.5180],['보령 대천해수욕장',36.3050,126.5160],['태안 꽃지해변',36.4977,126.3350],['가평 남이섬',37.7914,127.5255],['제주 성산일출봉',33.4581,126.9425],['제주 협재해수욕장',33.3940,126.2396],['울릉 도동항',37.4813,130.9090]];
+/* 같은 눈금: 카카오 단계 L 은 한 점에 2^(L-3) 미터 */
+const Z=[['동네',4],['읍내',6],['시군',9]];let i=0,l=4,km,kd,om,od;
+const zoom=(L,a)=>Math.log2(78271.517*Math.cos(a*Math.PI/180)/2**(L-3));
+function go(){const p=P[i];$('p').value=i;[...$('z').children].forEach((b,j)=>b.setAttribute('aria-pressed',Z[j][1]===l));
+ if(km){const c=new kakao.maps.LatLng(p[1],p[2]);km.setLevel(l);km.setCenter(c);kd.setPosition(c)}
+ if(om){om.jumpTo({center:[p[2],p[1]],zoom:zoom(l,p[1])});od.setLngLat([p[2],p[1]])}}
+const dot=()=>{const e=document.createElement('div');e.className='dot';return e};
+const fill=()=>{$('p').replaceChildren(...P.map((p,j)=>new Option(`${j+1}. ${p[0]}`,j)))};fill();
+$('z').append(...Z.map(z=>{const b=document.createElement('button');b.textContent=z[0];b.onclick=()=>{l=z[1];go()};return b}));
+$('p').onchange=()=>{i=+$('p').value;go()};$('n').onclick=()=>{i=(i+1)%P.length;go()};
+const ko=['coalesce',['get','name:ko'],['get','name:nonlatin'],['get','name']];
+(async()=>{const s=await(await fetch('https://tiles.openfreemap.org/styles/liberty')).json();
+ for(const y of s.layers)if(y.layout?.['text-field']&&JSON.stringify(y.layout['text-field']).includes('name'))y.layout['text-field']=ko;
+ om=new ml.Map({container:'o',style:s,center:[P[0][2],P[0][1]],zoom:14,attributionControl:false,scrollZoom:false,touchZoomRotate:false,doubleClickZoom:false,dragRotate:false,boxZoom:false,keyboard:false,touchPitch:false,localIdeographFontFamily:'"IBM Plex Sans KR","Apple SD Gothic Neo",sans-serif'});
+ od=new ml.Marker({element:dot()}).setLngLat([P[0][2],P[0][1]]).addTo(om);om.addControl(new ml.AttributionControl({compact:false,customAttribution:'<a href="https://maplibre.org/" target="_blank" rel="noopener">MapLibre</a>'}));om.on('drag',()=>{const c=om.getCenter();km?.setCenter(new kakao.maps.LatLng(c.lat,c.lng))});om.once('idle',()=>$('os').textContent=`이 화면을 연 뒤 ${(performance.now()/1000).toFixed(1)}초`);om.on('error',e=>console.error('공개 지도',e.error?.message));go()})().catch(e=>{$('os').textContent='불러오지 못했습니다';console.error(e)});
+(async()=>{const c=await(await fetch('/data/kakao.json')).json();await new Promise((y,n)=>{const s=document.createElement('script');s.src='https://dapi.kakao.com/v2/maps/sdk.js?appkey='+encodeURIComponent(c.key)+'&autoload=false';s.onload=()=>kakao.maps.load(y);s.onerror=n;document.head.append(s)});
+ const q=new kakao.maps.LatLng(P[0][1],P[0][2]);km=new kakao.maps.Map($('k'),{center:q,level:l});kakao.maps.event.addListener(km,'tilesloaded',function f(){kakao.maps.event.removeListener(km,'tilesloaded',f);$('ks').textContent=`이 화면을 연 뒤 ${(performance.now()/1000).toFixed(1)}초`});kd=new kakao.maps.CustomOverlay({position:q,content:dot()});kd.setMap(km);km.setZoomable(false);kakao.maps.event.addListener(km,'drag',()=>{const c=km.getCenter();om?.jumpTo({center:[c.getLng(),c.getLat()]})});addEventListener('resize',()=>km.relayout());go()})().catch(e=>{$('ks').textContent='불러오지 못했습니다';console.error(e)});
+</script></body></html>
