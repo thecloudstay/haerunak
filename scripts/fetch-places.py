@@ -31,7 +31,7 @@ def osm():
         if k is None: continue
         try: c = shape(o['geometry']).representative_point()
         except Exception: continue
-        yield n, k, c.y, c.x
+        yield n, k, c.y, c.x, int('wikidata' in t or 'wikipedia' in t), next((t[x] for x in ('alt_name:ko', 'alt_name', 'old_name:ko', 'official_name:ko', 'official_name') if re.search('[가-힣]', t.get(x, '')) and t[x] != n), '')
 
 def tour():
     key = os.environ.get('DATA_GO_KEY', '')
@@ -52,7 +52,7 @@ def tour():
         total = int(b['totalCount'])
         for o in (b['items'] or {}).get('item', []):
             k = K.get(str(o['contenttypeid']))
-            if k is not None and o.get('mapy') and o.get('mapx'): yield o['title'], k, float(o['mapy']), float(o['mapx'])
+            if k is not None and o.get('mapy') and o.get('mapx'): yield o['title'], k, float(o['mapy']), float(o['mapx']), 1, ''
         p += 1
 
 F = json.load(open('/tmp/regions.geojson')); G = [shape(f['geometry']) for f in F['features']]; tree = STRtree(G)
@@ -67,18 +67,18 @@ def region(a, b):
 norm = lambda n: re.sub(r'[\s()\[\]·,.\-]', '', n).lower()
 L, by, src = [], collections.defaultdict(list), collections.Counter()
 for name, it in (('관광공사', tour()), ('오픈스트리트맵', osm())):
-    for n, k, a, b in it:
+    for n, k, a, b, fame, alt in it:
         n = re.sub(r'\s+', ' ', n).strip()[:40]
         if not (32.5 < a < 39 and 124 < b < 132.5): continue
         w = norm(n); near = .004 if k in (EAT, STAY, SHOP) else .02
         if not w or any(abs(a - x) < near and abs(b - y) < near for x, y in by[w]): continue
         r = region(a, b)
         if not r: continue
-        by[w].append((a, b)); L.append((n, r, k, round(a, 5), round(b, 5))); src[name] += 1
+        by[w].append((a, b)); L.append((n, r, k, round(a, 5), round(b, 5), fame, alt[:40])); src[name] += 1
 print('출처별', dict(src), '종류별', dict(collections.Counter(x[2] for x in L)), '합계', len(L))
 try: old = len(json.load(open(OUT))['p'])
 except Exception: old = 0
 if len(L) < 10000 or len(L) < old * .8: sys.exit(f'받은 것이 너무 적음 {len(L)} (전에는 {old})')
 regs = sorted({x[1] for x in L}); ix = {r: i for i, r in enumerate(regs)}; L.sort()
-json.dump({'src': ['© OpenStreetMap 기여자 (ODbL 1.0)'] + (['한국관광공사 국문 관광정보'] if src['관광공사'] else []), 'r': regs, 'p': [[n, ix[r], k, a, b] for n, r, k, a, b in L]}, open(OUT, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+json.dump({'src': ['© OpenStreetMap 기여자 (ODbL 1.0)'] + (['한국관광공사 국문 관광정보'] if src['관광공사'] else []), 'r': regs, 'p': [[n, ix[r], k, a, b] + ([w, e] if e else [w] if w else []) for n, r, k, a, b, w, e in L]}, open(OUT, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
 print('크기', os.path.getsize(OUT))

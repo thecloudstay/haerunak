@@ -25,7 +25,7 @@ jobs:
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq osmium-tool
           pip install -q shapely==2.1.2
-          curl -fsSL --retry 3 -o /tmp/regions.geojson https://raw.githubusercontent.com/southkorea/southkorea-maps/master/kostat/2018/json/skorea-municipalities-2018-geo.json
+          curl -fsSL --retry 3 -o /tmp/regions.geojson https://raw.githubusercontent.com/southkorea/southkorea-maps/fe65e05e549d04083e52f380a7e9166a8ea0a01e/kostat/2018/json/skorea-municipalities-2018-geo.json
       - name: 전국 장소 목록 받기
         env:
           DATA_GO_KEY: ${{ secrets.DATA_GO_KEY }}
