@@ -1,0 +1,39 @@
+# 여행 스티커 지도 — 관광공사 전국 장소 목록을 매달 한 번 받아 둔다.
+name: 여행 장소 목록 갱신
+
+on:
+  schedule:
+    - cron: '40 18 3 * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [scripts/fetch-places.js]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: couple-places
+  cancel-in-progress: false
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: 전국 장소 목록 받기
+        env:
+          DATA_GO_KEY: ${{ secrets.DATA_GO_KEY }}
+        run: node scripts/fetch-places.js
+      - name: 바뀌었으면 저장
+        run: |
+          git config user.name  "haerunak-bot"
+          git config user.email "bot@haerunak"
+          git add couple/places.json
+          git diff --cached --quiet && exit 0
+          git commit -m "여행 장소 목록 갱신 $(date -u '+%Y-%m-%d')"
+          git pull --rebase origin main
+          git push
