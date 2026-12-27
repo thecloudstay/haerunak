@@ -49,7 +49,7 @@ form input:not([type=file]){width:100%;height:50px;border:1px solid var(--line);
 .pick label:has(:checked){border-color:var(--coral);box-shadow:inset 0 0 0 1px var(--coral);color:var(--ink);font-weight:600}.pick label:has(:checked) svg{color:var(--coral)}.pick label:has(:focus-visible){outline:3px solid var(--coral)}
 input[type=file]{width:100%;font-size:16px}#er{color:#b3321c;min-height:26px;margin:8px 0 2px}
 </style>
-<dialog id="see" aria-label="그날"><div class="card"><div class="ph" id="ph"></div><p class="cap hand" id="cap"></p><p class="sub hand" id="sub"></p><div class="row" style="margin-top:0"><button id="near">근처 가볼 곳</button><button id="mv">자리 옮기기</button></div><button id="sib" style="width:100%;margin-top:8px"></button><div class="row"><button id="del">지우기</button><button id="cls" class="main">닫기</button></div></div></dialog>
+<dialog id="see" aria-label="그날"><div class="card"><div class="ph" id="ph"></div><p class="cap hand" id="cap"></p><p class="sub hand" id="sub"></p><div class="row" style="margin-top:0"><button id="ed">수정</button><button id="mv">자리 옮기기</button></div><button id="near" style="width:100%;margin-top:8px">근처 가볼 곳</button><button id="sib" style="width:100%;margin-top:8px"></button><div class="row"><button id="del">지우기</button><button id="cls" class="main">닫기</button></div></div></dialog>
 <style>
 .sheet{background:#fff;border-radius:8px;padding:18px}
 .top{display:flex;align-items:center;gap:12px}.top svg{width:34px;flex:none;display:block;color:var(--coral)}.top p{margin:0}
@@ -69,7 +69,7 @@ dd{display:flex;flex-wrap:wrap;column-gap:14px}dd .wd{border:0;border-radius:0;b
 <label for="fn">어디</label><input id="fn" maxlength="30" autocomplete="off" placeholder="예: 강릉 안목해변" aria-describedby="er"><div id="sg"></div>
 <label for="fd">언제</label><input id="fd" type="date" aria-describedby="er">
 <fieldset><legend>종류</legend><div class="pick" id="pick"></div></fieldset>
-<label for="fp">사진 한 장 (선택)</label><input id="fp" type="file" accept="image/*"><p id="kp" class="note hand" style="margin:4px 0 0"></p>
+<label for="fp">사진 한 장 (선택)</label><input id="fp" type="file" accept="image/*"><p id="kp" class="note hand" style="margin:4px 0 0"></p><button type="button" id="np" hidden style="min-height:44px;margin-top:6px">사진 빼기</button>
 <p id="er" aria-live="polite"></p><div class="row" style="margin:0"><button type="button" id="no">취소</button><button class="main" id="go">자리 고르기</button></div></form></dialog>
 <script>{
 const $=i=>document.getElementById(i);
@@ -88,6 +88,8 @@ const R=[["속초", 38.207, 128.592, "wave", ["설악산", "영금정"], ["닭�
 /* 저장하는 것: 이용자가 적은 이름, 직접 찍은 자리, 날짜, 기록, 사진 한 장. 찾은 장소의 이름과 자리는 공개 자료(오픈스트리트맵, 관광공사)에서 온 것만 저장한다. 카카오 검색은 쓰지 않는다. */
 const OLD='couple-map-v2',NEXT='couple-map-next';
 const EX=[['강화','crab','2024-05-04'],['강릉','wave','2024-10-12'],['전주','bowl','2025-04-19'],['여수','flower','2025-08-02'],['제주','citrus','2026-03-14']].map(([n,s,d])=>{const r=R.find(r=>r[0]===n);return{id:'ex-'+n,n,s,d,a:r[1],b:r[2]}});
+/* 지운 예시 */
+let hid=[];try{const h=JSON.parse(localStorage.getItem('couple-map-ex'));if(Array.isArray(h))hid=h}catch{}
 let T=EX,mine=false,wait=[],wish=null,db=null,okdb=false;
 /* ALL: 번호별 기록 전부(뗀 표시 포함). pend: 아직 저장소에 못 쓴 것 */
 let PL=[],ALL=new Map(),WT=new Map(),pend=new Map(),pendW=new Map();
@@ -99,7 +101,7 @@ const clean=t=>{if(!t||typeof t.n!=='string'||!t.n.trim()||(t.w!==1&&(!DAY.test(
 const cleanW=t=>t&&typeof t.id==='string'&&t.id.length<80?{id:t.id,d:DAY.test(t.d)&&!isNaN(Date.parse(t.d))?t.d:'',s:own(t.s),...(typeof t.p==='string'&&PIC.test(t.p)?{p:t.p}:{})}:null;
 const gone=t=>t&&t.x===1&&typeof t.id==='string'&&t.id.length<80?{id:t.id,x:1,...(t.w===1?{w:1}:{}),at:Number.isFinite(t.at)?Math.min(t.at,Date.now()):0}:null;
 const lay=(m,t)=>{const h=m.get(t.id);if(!h||t.at>h.at)m.set(t.id,t)};
-const view=()=>{const live=[...ALL.values()].filter(t=>!t.x);T=live.filter(t=>!t.w);PL=live.filter(t=>t.w).sort((a,b)=>a.k-b.k||a.o-b.o||(a.id<b.id?-1:1));wait=[...WT.values()].filter(w=>!ALL.has(w.id));mine=[...ALL.values()].some(t=>!t.w)||wait.length>0;if(!mine)T=EX;$('fix').hidden=!(pend.size||pendW.size);$('old').hidden=!wait.length;$('old').textContent=`예전 기록 ${wait.length}개 다시 넣기`};
+const view=()=>{const live=[...ALL.values()].filter(t=>!t.x);T=live.filter(t=>!t.w);PL=live.filter(t=>t.w).sort((a,b)=>a.k-b.k||a.o-b.o||(a.id<b.id?-1:1));wait=[...WT.values()].filter(w=>!ALL.has(w.id));mine=[...ALL.values()].some(t=>!t.w)||wait.length>0;if(!mine)T=EX.filter(t=>!hid.includes(t.id));$('fix').hidden=!(pend.size||pendW.size);$('old').hidden=!wait.length;$('old').textContent=`예전 기록 ${wait.length}개 다시 넣기`};
 /* 저장은 언제나 저장소를 다시 읽어 합친 뒤 쓴다. 두 창에서 함께 써도 서로 덮지 않는다 */
 async function sync(up=[],old=[],again=1){for(const t of up){pend.set(t.id,t);lay(ALL,t)}for(const w of old){pendW.set(w.id,w);WT.set(w.id,w)}view();if(!okdb)return false;
  const a=[...pend.values()],b=[...pendW.values()];
@@ -135,15 +137,20 @@ function draw(n=1e9,pop=-1){things.forEach(o=>o.setMap(null));things=[];years();
  const w=R.find(r=>r[0]===wish);if(w&&!YR&&n>=L.length)sticker(w[1],w[2],w[3],'다음은 '+w[0],'다음 목적지 '+w[0],()=>{if(!on)rec(w,'다음 목적지')},1);
  $('cnt').textContent=`${YR?YR+'년':'함께'} ${L.length}번`;$('cnt').setAttribute('aria-label',$('cnt').textContent+', 연도별 목록 보기')}
 function fit(){const T=YR?V():[...V(),...PL];if(!T.length)return;const b=new K.LatLngBounds();T.forEach(t=>b.extend(at(t.a,t.b)));T.length>1?map.setBounds(b,130,50,40,50):(map.setLevel(9),map.setCenter(at(T[0].a,T[0].b)))}
-function open(t){cur=t;$('mv').hidden=$('del').hidden=!mine;const l=T.filter(o=>km(o.a,o.b,t.a,t.b)<.3);$('sib').hidden=l.length<2;$('sib').textContent=`이 자리의 다른 날 (${l.indexOf(t)+1}/${l.length})`;$('sib').onclick=()=>open(l[(l.indexOf(t)+1)%l.length]);$('ph').replaceChildren();if(t.p){const m=new Image;m.src=t.p;m.alt=t.n+'에서 찍은 사진';$('ph').append(m)}else $('ph').innerHTML=icon(t.s);$('ph').classList.toggle('np',!t.p);
+function open(t){cur=t;const l=T.filter(o=>km(o.a,o.b,t.a,t.b)<.3);$('sib').hidden=l.length<2;$('sib').textContent=`이 자리의 다른 날 (${l.indexOf(t)+1}/${l.length})`;$('sib').onclick=()=>open(l[(l.indexOf(t)+1)%l.length]);$('ph').replaceChildren();if(t.p){const m=new Image;m.src=t.p;m.alt=t.n+'에서 찍은 사진';$('ph').append(m)}else $('ph').innerHTML=icon(t.s);$('ph').classList.toggle('np',!t.p);
  $('cap').textContent=t.n;$('sub').textContent=`${day(t.d)}, ${T.indexOf(t)+1}번째 여행`;$('see').open||$('see').showModal()}
 $('cls').onclick=()=>$('see').close();
 $('del').onclick=async()=>{if($('del').dataset.sure!=='1'){$('del').dataset.sure='1';$('del').textContent='정말 지우기';return}
+ if(isEx(cur)){hid.push(cur.id);try{localStorage.setItem('couple-map-ex',JSON.stringify(hid))}catch{}view();draw();rest();$('see').close();say(T.length?'예시를 지웠습니다':'예시를 모두 지웠습니다. 첫 장소를 기록해 보세요');return}
  const ok=await sync([{id:cur.id,x:1,at:next(cur)}]);draw();rest();$('see').close();say(ok?'기록을 지웠습니다':'지웠지만 저장하지 못했습니다')};
 $('see').onclose=()=>{$('del').dataset.sure='';$('del').textContent='지우기'};
-$('mv').onclick=()=>{const t=cur;$('see').close();place(async p=>{await sync();if(ALL.get(t.id)?.x){draw();rest();say('다른 창에서 이미 지운 기록입니다');return}const ok=await sync([{...t,a:p.a,b:p.b,at:next(t)}]);draw();rest();say(ok?'자리를 옮겼습니다':'옮겼지만 저장하지 못했습니다')},t)};
+/* 예시를 고치면 그때부터 내 기록이 된다 */
+const isEx=t=>t.id.startsWith('ex-'),mineOf=t=>isEx(t)?{...t,id:uid()}:t;
+$('ed').onclick=()=>{const t=cur;$('see').close();form({...t,edit:t,fix:{a:t.a,b:t.b},fixn:t.n})};
+$('np').onclick=()=>{draft.p=null;$('fp').value='';$('np').hidden=true;$('kp').textContent='저장하면 사진이 빠집니다'};
+$('mv').onclick=()=>{const t=mineOf(cur);$('see').close();place(async p=>{await sync();if(ALL.get(t.id)?.x){draw();rest();say('다른 창에서 이미 지운 기록입니다');return}const ok=await sync([{...ALL.get(t.id)||t,a:p.a,b:p.b,at:next(t)}]);draw();rest();say(ok?'자리를 옮겼습니다':'옮겼지만 저장하지 못했습니다')},t)};
 $('pick').innerHTML=Object.keys(A).map((k,i)=>`<label><input type="radio" name="s" id="s-${k}" value="${k}" ${i===7?' checked':''}>${icon(k)}${A[k][0]}</label>`).join('');
-const form=(o={})=>{draft=o;setgo();$('f').reset();$('er').textContent='';$('sg').replaceChildren();$('fn').value=(o.n||'').slice(0,30);if(o.d)$('fd').value=o.d;$('s-'+(o.s||'heart')).checked=true;$('kp').textContent=o.p?'새로 고르지 않으면 예전 사진을 그대로 씁니다':'';
+const form=(o={})=>{draft=o;setgo();$('f').reset();$('er').textContent='';$('sg').replaceChildren();$('fn').value=(o.n||'').slice(0,30);if(o.d)$('fd').value=o.d;$('s-'+(o.s||'heart')).checked=true;$('kp').textContent=o.p?'새로 고르지 않으면 예전 사진을 그대로 씁니다':'';$('np').hidden=!(o.edit&&o.p);$('frm').setAttribute('aria-label',o.edit?'기록 수정':'장소 기록하기');
  $('ow').hidden=!o.w;$('no').textContent=o.w?'나중에':'취소';if(o.w){$('fi').hidden=!o.p;o.p?$('fi').src=o.p:$('fi').removeAttribute('src');$('ot').textContent=o.d?day(o.d)+'의 기록입니다. 어디였는지 적어 주세요':'날짜와 장소를 적어 주세요';$('dump').dataset.sure='';$('dump').textContent='버리기'}$('frm').showModal()};
 const today=()=>{const d=new Date(),z=x=>String(x).padStart(2,'0');return `${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}`};
 $('add').onclick=()=>{endPlace();card();data().catch(()=>{});run++;draw();rest();form({d:today()})};
@@ -176,17 +183,19 @@ const seek=(q,lim=30)=>{const w=q.trim().split(/\s+/).map(nz).filter(Boolean);if
 const PREF={오설록:'서귀포',호미곶:'포항',덕유산:'무주',명동:'서울',우도:'제주',독도:'울릉',보문사:'강화',태종대:'부산',한라산:'제주',두물머리:'양평',인사동:'서울',선유도:'군산',마이산:'진안',정동진:'강릉',월정사:'평창',쌍계사:'하동',내장산:'정읍',석굴암:'경주',청풍:'제천'};
 const mark=p=>/해변|해수욕장|바다|항$|포구|등대/.test(p.n)?'wave':p.k===1?'bowl':p.k===3?'tent':p.k===4&&/역$/.test(p.n)?'train':p.k===0&&/꽃|수목원|정원|식물원/.test(p.n)?'flower':'heart';
 const row=(p,f,extra='')=>{const b=document.createElement('button'),m=document.createElement('small');b.type='button';b.className='pl';m.textContent=[p.r,KN[p.k],extra].filter(Boolean).join(', ');b.append(p.n,m);b.onclick=()=>f(p);return b};
-const setgo=()=>$('go').textContent=draft.fix?'기록하기':'자리 고르기';
-function hint2(){const q=$('fn').value.trim();if(draft.fix&&q===draft.fixn)return;draft.fix=null;setgo();
- const l=find(q),pl=draft.near?[]:seek(q,4);$('sg').replaceChildren(...pl.map(p=>row(p,p=>{draft.fix=p;draft.fixn=p.n.slice(0,30);$('fn').value=draft.fixn;$('s-'+mark(p)).checked=true;$('sg').replaceChildren();setgo()})),...pl.length?[Object.assign(document.createElement('small'),{textContent:'장소 자료 '+SRC,style:'padding:4px 0'})]:[],...l.length>1?l.map(g=>{const b=document.createElement('button');b.type='button';b.className='rg';b.textContent=`${g[1]} ${g[0]}`.trim()+' 지도로';b.onclick=()=>{draft.g=g;$('sg').replaceChildren()};return b}):[])}
+const setgo=()=>$('go').textContent=draft.edit?'저장':draft.fix?'기록하기':'자리 고르기';
+function hint2(){const q=$('fn').value.trim();if(draft.fix&&q===draft.fixn){$('sg').replaceChildren();return}draft.fix=draft.edit?{a:draft.edit.a,b:draft.edit.b}:null;setgo();
+ const l=find(q),pl=draft.near?[]:seek(q,4);$('sg').replaceChildren(...pl.map(p=>row(p,p=>{draft.fix=p;draft.fixn=p.n.slice(0,30);$('fn').value=draft.fixn;$('s-'+mark(p)).checked=true;$('sg').replaceChildren();setgo();if(draft.edit)$('er').textContent='저장하면 자리도 이곳으로 바뀝니다'})),...pl.length?[Object.assign(document.createElement('small'),{textContent:'장소 자료 '+SRC,style:'padding:4px 0'})]:[],...l.length>1?l.map(g=>{const b=document.createElement('button');b.type='button';b.className='rg';b.textContent=`${g[1]} ${g[0]}`.trim()+' 지도로';b.onclick=()=>{draft.g=g;$('sg').replaceChildren()};return b}):[])}
 let ht=0;$('fn').oninput=()=>{$('er').textContent='';draft.g=null;hint2();if(!D)data().then(()=>$('frm').open&&hint2()).catch(()=>{})};
 $('fd').oninput=()=>$('er').textContent='';
 const shrink=async f=>{const b=await createImageBitmap(f),k=Math.min(1,900/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=b.width*k;c.height=b.height*k;c.getContext('2d').drawImage(b,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.8)};
 $('f').onsubmit=async e=>{e.preventDefault();const n=$('fn').value.trim(),d=$('fd').value;if(!n||!d){$('er').textContent=!n?'어디인지 적어 주세요':'날짜를 골라 주세요';return}
- let p=draft.p;const f=$('fp').files[0];if(f)try{p=await shrink(f)}catch{$('er').textContent='이 사진은 열 수 없습니다. 다른 사진을 골라 주세요';return}
- const o=draft,g=o.g||find(n)[0],done=async q=>{const ok=await sync([{...t,a:q.a,b:q.b,at:next(t)},...o.plan?[{id:o.plan,x:1,w:1,at:next({id:o.plan})}]:[]]);if(YR)YR=d.slice(0,4);if(wish&&n.includes(wish))keep(null);
-  draw();draw(1e9,V().findIndex(x=>x.id===t.id));rest();say(ok?`${n}, 기록했습니다`:'기록했지만 아직 저장하지 못했습니다. 아래 단추로 백업해 주세요');if(ok)navigator.storage?.persist?.().catch(()=>{})},t={id:o.w?o.id:uid(),n,d,s:new FormData($('f')).get('s'),...(p?{p}:{})};$('frm').close();card();
- if(o.fix){map.setLevel(6);map.setCenter(at(o.fix.a,o.fix.b));return done(o.fix)}
+ if($('go').disabled)return;let p=draft.p;const f=$('fp').files[0];if(f)try{$('go').disabled=true;p=await shrink(f)}catch{$('go').disabled=false;$('er').textContent='이 사진은 열 수 없습니다. 다른 사진을 골라 주세요';return}
+ $('go').disabled=false;if(!$('frm').open)return;const o=draft,g=o.g||find(n)[0],done=async q=>{if(o.edit){await sync();if(ALL.get(o.edit.id)?.x){draw();rest();say('다른 창에서 이미 지운 기록입니다');return}
+  /* 고친 칸만 최신 기록 위에 덮는다 */
+  const e=o.edit,l=ALL.get(e.id);if(l){if(n===e.n)t.n=l.n;if(d===e.d)t.d=l.d;if(t.s===e.s)t.s=l.s;if(t.p===e.p){delete t.p;if(l.p)t.p=l.p}if(q.a===e.a&&q.b===e.b)q=l}}const ok=await sync([{...t,a:q.a,b:q.b,at:next(t)},...o.plan?[{id:o.plan,x:1,w:1,at:next({id:o.plan})}]:[]]);if(YR)YR=d.slice(0,4);if(wish&&n.includes(wish))keep(null);
+  draw();draw(1e9,V().findIndex(x=>x.id===t.id));rest();say(ok?`${n}, ${o.edit?'고쳤습니다':'기록했습니다'}`:'기록했지만 아직 저장하지 못했습니다. 아래 단추로 백업해 주세요');if(ok)navigator.storage?.persist?.().catch(()=>{})},t={id:o.w?o.id:o.edit?mineOf(o.edit).id:uid(),n,d,s:new FormData($('f')).get('s'),...(p?{p}:{})};$('frm').close();card();
+ if(o.fix){if(!o.edit||o.fix.a!==o.edit.a||o.fix.b!==o.edit.b){map.setLevel(6);map.setCenter(at(o.fix.a,o.fix.b))}return done(o.fix)}
  if(o.a!=null){map.setLevel(9);map.setCenter(at(o.a,o.b))}else if(g){map.setLevel(g[1]?9:g[0][0]==='제'?11:10);map.setCenter(at(g[2],g[3]))}
  place(done,null,()=>$('frm').showModal(),o.a==null&&!g)};
 $('play').onclick=async()=>{const me=++run;endPlace();card();const T=V();if(!T.length){say('먼저 장소를 기록해 주세요');return}
@@ -263,7 +272,7 @@ $('sx').onclick=()=>$('shr').close();
 $('cy').onclick=async()=>{if(navigator.share){try{await navigator.share({text:$('tx').value})}catch{}return}try{await navigator.clipboard.writeText($('tx').value);$('cp').textContent='복사했습니다. 카톡에 붙여 넣으세요'}catch{$('tx').focus();$('tx').select();$('cp').textContent='글을 길게 눌러 복사해 주세요'}};
 async function start(){K=kakao.maps;map=new K.Map($('map'),{center:at(36.1,127.8),level:13});
  K.event.addListener(map,'click',e=>{if(!on)return;const f=on,p=e.latLng;endPlace();f({a:p.getLat(),b:p.getLng()})});
- await load();document.addEventListener('visibilitychange',async()=>{if(document.hidden)return;const had=pend.size;await sync();if(on||document.querySelector('dialog[open]'))return;run++;draw();rest();if(had)say(pend.size?'아직 저장하지 못했습니다. 아래 단추로 백업해 주세요':'저장했습니다')});new ResizeObserver(()=>{const c=map.getCenter();map.relayout();map.setCenter(c)}).observe($('mw'));draw();rest();fit();say(!okdb?'이 브라우저에는 저장할 수 없습니다. 다른 브라우저로 열어 주세요':talk?'카카오톡 안에서는 기록이 따로 저장됩니다. 사파리나 크롬으로 열어 주세요':wait.length?'예전 기록은 날짜와 사진만 남았습니다. 자리를 다시 골라 주세요':mine?'':'다섯 곳은 예시, 첫 기록을 남기면 사라집니다')}
+ await load();document.addEventListener('visibilitychange',async()=>{if(document.hidden)return;const had=pend.size;await sync();if(on||document.querySelector('dialog[open]'))return;run++;draw();rest();if(had)say(pend.size?'아직 저장하지 못했습니다. 아래 단추로 백업해 주세요':'저장했습니다')});new ResizeObserver(()=>{const c=map.getCenter();map.relayout();map.setCenter(c)}).observe($('mw'));draw();rest();fit();say(!okdb?'이 브라우저에는 저장할 수 없습니다. 다른 브라우저로 열어 주세요':talk?'카카오톡 안에서는 기록이 따로 저장됩니다. 사파리나 크롬으로 열어 주세요':wait.length?'예전 기록은 날짜와 사진만 남았습니다. 자리를 다시 골라 주세요':mine?'':T.length?'지금 보이는 곳은 예시입니다. 첫 기록을 남기면 사라집니다':'')}
 const fail=()=>say('지도를 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요');
 fetch('/data/kakao.json').then(r=>r.json()).then(c=>{const s=document.createElement('script');s.src='https://dapi.kakao.com/v2/maps/sdk.js?appkey='+encodeURIComponent(c.key)+'&autoload=false';s.onload=()=>kakao.maps.load(start);s.onerror=fail;document.head.append(s)}).catch(fail);
 }</script></body></html>
